@@ -1,0 +1,25 @@
+# Runtime dependencies of the application under test (microblog).
+# The upstream microblog/requirements.txt pins 2023 versions that do not
+# install on recent Python releases, so compatible versions are listed here.
+Flask>=3.0
+Flask-SQLAlchemy>=3.1
+Flask-Migrate>=4.0
+Flask-Login>=0.6.3
+Flask-Mail>=0.10
+Flask-Moment>=1.0.5
+flask-babel>=4.0
+Flask-WTF>=1.2
+Flask-HTTPAuth>=4.8
+email-validator>=2.1
+elasticsearch>=8.11,<9
+redis>=5.0
+rq>=1.15
+langdetect>=1.0.9
+PyJWT>=2.8
+python-dotenv>=1.0
+requests>=2.31
+
+# Test framework
+pytest>=8.0
+pytest-html>=4.1
+selenium>=4.20
