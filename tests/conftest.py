@@ -30,10 +30,12 @@ def pytest_addoption(parser):
 
 
 def pytest_collection_modifyitems(config, items):
-    """Mark tests by folder so `pytest -m unit` / `pytest -m ui` work."""
+    """Mark tests by folder so `pytest -m unit`, `-m api` and `-m ui` work."""
     for item in items:
         path = item.nodeid.replace("\\", "/")
         if path.startswith("tests/unit/"):
             item.add_marker(pytest.mark.unit)
+            if path.startswith("tests/unit/api/"):
+                item.add_marker(pytest.mark.api)
         elif path.startswith("tests/ui/"):
             item.add_marker(pytest.mark.ui)

@@ -2,9 +2,11 @@
 
 Setup and cleanup that every UI test needs lives here:
   * base_url         - starts microblog on localhost with a fresh database
-  * driver           - one browser per test, closed afterwards
+  * browser          - one browser window shared by the whole run
+  * driver           - that browser, logged out and clean for each test
   * seeder           - creates test data over HTTP
   * account / logged_in_account - ready-made users
+  * outbox           - emails sent by the live server
   * page fixtures    - page objects bound to the driver and base_url
 """
 import os
@@ -12,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.settings import make_ui_test_config
+from tests.support.ui_settings import UITestConfig
 from tests.ui.pages.edit_profile_page import EditProfilePage
 from tests.ui.pages.explore_page import ExplorePage
 from tests.ui.pages.home_page import HomePage
@@ -20,12 +22,14 @@ from tests.ui.pages.login_page import LoginPage
 from tests.ui.pages.messages_page import MessagesPage
 from tests.ui.pages.profile_page import ProfilePage
 from tests.ui.pages.register_page import RegisterPage
+from tests.ui.pages.reset_password_page import ResetPasswordPage
 from tests.ui.pages.reset_password_request_page import ResetPasswordRequestPage
 from tests.ui.pages.send_message_page import SendMessagePage
 from tests.ui.support.account import Account
 from tests.ui.support.driver_factory import DriverFactory
 from tests.ui.support.http_seeder import HttpSeeder
 from tests.ui.support.live_server import LiveServer
+from tests.ui.support.outbox import Outbox
 
 SCREENSHOT_DIR = Path(__file__).resolve().parents[2] / "reports" / "screenshots"
 
@@ -41,7 +45,7 @@ def base_url(request, tmp_path_factory):
     from app import create_app, db
 
     database = tmp_path_factory.mktemp("microblog") / "ui-tests.db"
-    app = create_app(make_ui_test_config(database))
+    app = create_app(UITestConfig(database))
     with app.app_context():
         db.create_all()
 
@@ -73,15 +77,16 @@ def browser(request):
 def driver(request, browser, base_url):
     """Per-test browser state: every test starts logged out on a blank page.
 
-    Cookies are wiped after each test so no session leaks between tests,
-    and a screenshot is saved to reports/screenshots/ when a test fails.
+    Cookies are wiped after each test so no session leaks between tests, and
+    a screenshot is saved to reports/screenshots/ when a test or its setup
+    (for example the login) fails.
     """
     browser.get(base_url + "/auth/login")
     browser.delete_all_cookies()
     yield browser
 
-    report = getattr(request.node, "rep_call", None)
-    if report is not None and report.failed:
+    reports = [getattr(request.node, name, None) for name in ("rep_setup", "rep_call")]
+    if any(report is not None and report.failed for report in reports):
         SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
         safe_name = "".join(c if c.isalnum() or c in "-_" else "_"
                             for c in request.node.nodeid)
@@ -114,6 +119,17 @@ def logged_in_account(account, login_page):
     login_page.open().login_as(account)
     HomePage(login_page.driver, login_page.base_url).wait_for_url_contains("/index")
     return account
+
+
+@pytest.fixture
+def outbox(request, base_url):
+    """Emails sent by the built-in server. An external server's are unreadable."""
+    if request.config.getoption("--base-url"):
+        pytest.skip("Reading emails needs the built-in server")
+    from app import mail
+
+    with mail.record_messages() as messages:
+        yield Outbox(messages)
 
 
 # ---------------------------------------------------------------- pages
@@ -150,6 +166,11 @@ def edit_profile_page(driver, base_url):
 @pytest.fixture
 def reset_password_request_page(driver, base_url):
     return ResetPasswordRequestPage(driver, base_url)
+
+
+@pytest.fixture
+def reset_password_page(driver, base_url):
+    return ResetPasswordPage(driver, base_url)
 
 
 @pytest.fixture

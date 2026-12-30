@@ -47,10 +47,20 @@ class TestPrivateMessages:
         seeder.send_message(other_account, account, "read me")
         login_page.open().login_as(account)
         login_page.wait_for_url_contains("/index")
+        assert login_page.unread_message_count() == 1
 
         messages_page.open()
 
         assert messages_page.unread_message_count() == 0
+
+    def test_badge_appears_without_reloading_the_page(
+            self, seeder, home_page, logged_in_account, other_account):
+        home_page.open()
+        assert home_page.unread_message_count() == 0
+
+        seeder.send_message(other_account, logged_in_account, "are you there?")
+
+        home_page.wait_for_unread_count(1)
 
     def test_empty_message_is_blocked(self, send_message_page, other_account, logged_in_account):
         send_message_page.open_for(other_account.username).submit()

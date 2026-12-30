@@ -3,6 +3,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app.main.forms import EditProfileForm
+from tests.support.known_bug import known_bug
 
 
 def build_form(original, username, about_me=""):
@@ -40,3 +41,9 @@ class TestEditProfileForm:
     def test_about_me_length_boundaries(self, make_user, length, expected):
         make_user("john")
         assert build_form("john", "john", "b" * length).validate() is expected
+
+    @known_bug("BUG-02", "a line break counts as two characters on the server")
+    def test_140_characters_with_a_line_break_are_valid(self, make_user):
+        make_user("john")
+        about_me = "a" * 69 + "\r\n" + "b" * 70
+        assert build_form("john", "john", about_me).validate() is True

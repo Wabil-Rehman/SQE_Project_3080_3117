@@ -7,18 +7,21 @@ import pytest
 
 from app import create_app, db as _db
 from app.models import User, Post
-from tests.support.settings import UnitTestConfig
 from tests.support.data_factory import DEFAULT_PASSWORD
+from tests.support.isolated_client import IsolatedClient
+from tests.support.settings import UnitTestConfig
 
 
 @pytest.fixture
 def app():
     application = create_app(UnitTestConfig)
+    application.test_client_class = IsolatedClient
     with application.app_context():
         _db.create_all()
         yield application
         _db.session.remove()
         _db.drop_all()
+        _db.engine.dispose()
 
 
 @pytest.fixture
@@ -60,3 +63,29 @@ def make_post(db):
         return post
 
     return _make_post
+
+
+@pytest.fixture
+def client(app):
+    """A visitor who is not logged in."""
+    return app.test_client()
+
+
+@pytest.fixture
+def logged_in_user(client, make_user):
+    """The user john, logged in on `client`."""
+    user = make_user("john")
+    client.login("john")
+    return user
+
+
+@pytest.fixture
+def client_for(app):
+    """Factory: a separate visitor who is logged in as an existing user."""
+
+    def _client_for(username):
+        visitor = app.test_client()
+        visitor.login(username)
+        return visitor
+
+    return _client_for

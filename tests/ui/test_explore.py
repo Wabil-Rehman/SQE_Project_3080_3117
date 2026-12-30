@@ -1,4 +1,6 @@
 """UI tests for the Explore page and the home timeline filter."""
+import pytest
+
 from tests.support.data_factory import unique_suffix
 from tests.ui.pages.profile_page import ProfilePage
 
@@ -35,3 +37,14 @@ class TestExplore:
 
         profile = ProfilePage(explore_page.driver, explore_page.base_url)
         assert profile.displayed_username() == other_account.username
+
+    def test_hovering_over_an_author_shows_their_card(
+            self, seeder, explore_page, other_account, logged_in_account):
+        seeder.create_post(other_account, f"hover over my name {unique_suffix()}")
+        explore_page.open()
+        if not explore_page.bootstrap_is_loaded():
+            pytest.skip("Bootstrap did not load from its CDN")
+
+        explore_page.hover_over_author(other_account.username)
+
+        assert other_account.username in explore_page.profile_card_text()

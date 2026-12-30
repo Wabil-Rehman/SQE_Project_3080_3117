@@ -3,6 +3,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app.main.forms import MessageForm
+from tests.support.known_bug import known_bug
 
 
 @pytest.mark.usefixtures("request_context")
@@ -14,6 +15,11 @@ class TestMessageForm:
     def test_message_length_boundaries(self, length, expected):
         form = MessageForm(formdata=MultiDict({"message": "m" * length}))
         assert form.validate() is expected
+
+    @known_bug("BUG-02", "a line break counts as two characters on the server")
+    def test_140_characters_with_a_line_break_are_valid(self):
+        form = MessageForm(formdata=MultiDict({"message": "a" * 69 + "\r\n" + "b" * 70}))
+        assert form.validate() is True
 
     def test_missing_message_field_reports_required(self):
         form = MessageForm(formdata=MultiDict({}))

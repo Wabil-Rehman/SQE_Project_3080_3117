@@ -29,6 +29,12 @@ class TestApiToken:
         db.session.commit()
         assert john.get_token() != first
 
+    def test_new_token_is_valid_for_one_hour(self, make_user):
+        john = make_user("john")
+        john.get_token()
+        lifetime = john.token_expiration - datetime.now(timezone.utc)
+        assert timedelta(minutes=59) < lifetime <= timedelta(hours=1)
+
     def test_revoked_token_is_rejected(self, db, make_user):
         john = make_user("john")
         token = john.get_token()

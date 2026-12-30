@@ -1,6 +1,7 @@
 """UI tests for signing in."""
 import pytest
 
+from tests.support.known_bug import known_bug
 from tests.ui.pages.explore_page import ExplorePage
 from tests.ui.pages.home_page import HomePage
 from tests.ui.pages.register_page import RegisterPage
@@ -67,6 +68,17 @@ class TestLogin:
         explore.wait_for_url_contains("/explore")
         assert explore.heading() == f"Hi, {account.username}!"
         assert explore.title == "Explore - Microblog"
+
+    @pytest.mark.parametrize("address", [
+        "http://example.invalid/",
+        pytest.param("http:///example.invalid/", marks=known_bug(
+            "BUG-03", "login can redirect to another site")),
+    ], ids=["full-address", "three-slashes"])
+    def test_login_never_leads_to_another_site(self, login_page, account, base_url, address):
+        login_page.open(f"/auth/login?next={address}")
+        login_page.login_as(account)
+
+        assert login_page.current_url.startswith(base_url)
 
     def test_register_link_opens_registration_page(self, login_page):
         login_page.open().go_to_register()

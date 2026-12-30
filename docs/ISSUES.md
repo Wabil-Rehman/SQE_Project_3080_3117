@@ -1,7 +1,6 @@
-# Task breakdown → GitHub Issues
+# Task breakdown
 
-Create one GitHub Issue for each row below and assign it to the person in the Owner column.
-Each issue gets its own branch, and a pull request merges it into `main`. The other member reviews each PR.
+Each task in the first round has an owner and its own branch.
 
 - **HMA:** Hafiz Muhammad Ahmed (3080)
 - **WR:** Wabil Rehman (3117)
@@ -26,5 +25,20 @@ Each issue gets its own branch, and a pull request merges it into `main`. The ot
 | 16 | Project documentation | WR | `docs/readme` | `README.md`, `docs/ISSUES.md` |
 
 **Merge order used:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 10 → 11 → 9 → 13 → 15 → 16, then 12 and 14 through pull requests.
+Task 1 was committed directly to `main`, and the branches before 12 and 14 were merged locally.
 The page objects (10, 11) come before the UI fixtures (9) because the UI `conftest.py` imports them.
 CI (15) is merged as soon as both unit and UI tests exist, so later pull requests are checked by GitHub Actions.
+
+## Second round
+
+These tasks close the gaps found in a review of the first version. They were committed together, straight to `main`. The owners are still to be agreed.
+
+| # | Task | Owner | Files |
+|---|---|---|---|
+| 17 | Make the test framework stricter: isolated requests, checked setup steps, screenshots when setup fails | | `tests/support/isolated_client.py`, `tests/support/settings.py`, `tests/support/ui_settings.py`, `tests/unit/conftest.py`, `tests/ui/conftest.py`, `tests/ui/support/http_seeder.py`, `base_page.py`, `test_isolated_client.py`, `test_http_seeder.py` |
+| 18 | REST API tests | | `tests/unit/api/`, `tests/conftest.py`, `pytest.ini` |
+| 19 | Route tests: password reset, feeds, messages, follow, profile, access control, errors | | `test_password_reset_flow.py`, `test_feed_routes.py`, `test_message_routes.py`, `test_follow_routes.py`, `test_profile_routes.py`, `test_login_required.py`, `test_error_pages.py`, `test_post_language.py`, `test_search_without_elasticsearch.py`, `tests/support/html.py`, `tests/support/immediate_thread.py` |
+| 20 | UI tests: pagination, whole password reset, live badge, profile card | | `test_pagination.py`, `test_reset_password.py`, `test_private_messages.py`, `test_explore.py`, `reset_password_page.py`, `post_feed_page.py`, `outbox.py` |
+| 21 | Known-bug tests and defect log | | `docs/DEFECTS.md`, `tests/support/known_bug.py`, form, login and post tests |
+| 22 | Fault check, test plan and test report | | `tools/fault_check.py`, `docs/TEST_PLAN.md`, `docs/TEST_REPORT.md`, `README.md` |
+| 23 | Coverage, exact package versions and current actions in CI | | `.github/workflows/tests.yml`, `requirements.txt`, `.coveragerc`, `.gitignore`, `.gitattributes` |

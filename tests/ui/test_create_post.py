@@ -2,6 +2,7 @@
 import pytest
 
 from tests.support.data_factory import unique_suffix
+from tests.support.known_bug import known_bug
 
 
 class TestCreatePost:
@@ -36,6 +37,13 @@ class TestCreatePost:
 
         home_page.wait_for_flash(home_page.POST_PUBLISHED)
         assert home_page.latest_post_text() == text
+
+    @known_bug("BUG-02", "a line break counts as two characters on the server")
+    def test_140_characters_with_a_line_break_are_accepted(
+            self, home_page, logged_in_account):
+        home_page.publish_post("a" * 69 + "\n" + "b" * 70)
+
+        assert home_page.field_errors() == []
 
     def test_input_stops_at_140_characters(self, home_page, logged_in_account):
         home_page.write_post("y" * 150)

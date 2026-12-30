@@ -8,13 +8,15 @@ from selenium.webdriver.support.ui import WebDriverWait
 class BasePage:
     """Parent of all page objects.
 
-    Sub-classes set ``PATH`` and add their own locators. All element access
-    goes through explicit waits so tests are not flaky on slow machines.
+    Sub-classes set ``PATH`` and add their own locators. Single elements are
+    read through explicit waits. Lists are read once the page has finished
+    loading, because an empty list is a valid answer.
     """
 
     PATH = "/"
     DEFAULT_TIMEOUT = 10
     NAVIGATION_TIMEOUT = 3
+    LIVE_UPDATE_TIMEOUT = 15   # the page asks the server for news every 10 s
 
     # Locators present on every page (base.html)
     HEADING = (By.TAG_NAME, "h1")
@@ -72,6 +74,7 @@ class BasePage:
         return self.wait.until(EC.visibility_of_element_located(locator))
 
     def find_all(self, locator):
+        self.wait_for_page_ready()
         return self.driver.find_elements(*locator)
 
     def click(self, locator):
@@ -82,13 +85,21 @@ class BasePage:
         (e.g. a submit blocked by HTML5 validation) just time out quietly.
         """
         old_page = self.driver.find_element(By.TAG_NAME, "html")
-        self.wait.until(EC.element_to_be_clickable(locator)).click()
+        element = self.wait.until(EC.element_to_be_clickable(locator))
+        self.scroll_to(element)
+        element.click()
         try:
             WebDriverWait(self.driver, self.NAVIGATION_TIMEOUT).until(
                 lambda _driver: self._is_detached(old_page))
         except TimeoutException:
             pass
         self.wait_for_page_ready()
+
+    def scroll_to(self, element):
+        """Jump to an element. Bootstrap scrolls smoothly, and a click that
+        lands while the page is still moving misses its target."""
+        self.driver.execute_script(
+            "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element)
 
     @staticmethod
     def _is_detached(element):
@@ -153,6 +164,12 @@ class BasePage:
         if not badges or not badges[0].is_displayed():
             return 0
         return int(badges[0].text.strip())
+
+    def wait_for_unread_count(self, expected):
+        """Wait until the badge shows `expected` without reloading the page."""
+        WebDriverWait(self.driver, self.LIVE_UPDATE_TIMEOUT).until(
+            lambda _driver: self.unread_message_count() == expected,
+            f"The Messages badge never showed {expected}")
 
     def is_logged_in(self):
         return self.is_visible(self.NAV_LOGOUT, timeout=1)
