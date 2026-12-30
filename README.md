@@ -1,5 +1,7 @@
 # Microblog UI Test Automation (pytest + Selenium + GitHub Actions)
 
+[![Tests](https://github.com/Wabil-Rehman/SQE_Project_3080_3117/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Wabil-Rehman/SQE_Project_3080_3117/actions/workflows/tests.yml)
+
 Software Quality Engineering project.
 
 | Member | Roll no. |
@@ -60,12 +62,14 @@ SQE_Project_3080_3117/
 ## Setup (Windows PowerShell)
 
 ```powershell
+git clone https://github.com/Wabil-Rehman/SQE_Project_3080_3117.git
+cd SQE_Project_3080_3117
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-You need Python 3.11 or newer, Google Chrome and an internet connection (microblog loads Bootstrap from a CDN).
+You need Git, Python 3.11 or newer, Google Chrome and an internet connection (microblog loads Bootstrap from a CDN).
 Selenium Manager downloads the matching driver automatically.
 
 ## Running the tests
